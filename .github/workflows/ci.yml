@@ -2,6 +2,12 @@ name: mintapi build
 
 on: [push, pull_request]
 
+# One run per branch: a new push cancels the older run for the same branch, and a
+# push plus its pull request share a group so the same commit is not tested twice.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   black:
     runs-on: ubuntu-latest
@@ -11,7 +17,8 @@ jobs:
         uses: psf/black@stable
 
   build:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is now 26.04, which has no Python 3.9 build; 24.04 does.
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version: ["3.9", "3.10", "3.11"]
